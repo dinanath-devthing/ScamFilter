@@ -44,7 +44,7 @@ Enter `quit` or `exit` to stop.
 python -m uvicorn src.app:app --reload
 ```
 
-Open `http://127.0.0.1:8000`. Earlier messages appear in the browser for the current page session, but are not saved by the server or stored in a database.
+Open `http://127.0.0.1:8000`. Earlier messages are kept in an in-memory server session for the browser, included as context for the next classification, and cleared when the server restarts or the session is cleared. Messages are not stored in a database.
 
 ## Test
 

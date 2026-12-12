@@ -5,7 +5,7 @@ const submitButton = document.querySelector("#submit-button");
 const clearButton = document.querySelector("#clear-button");
 const characterCount = document.querySelector("#character-count");
 
-// This array and the DOM only live in the browser. No messages are persisted.
+// The browser array mirrors the server session for display only.
 const history = [];
 
 function escapeText(text) {
@@ -44,7 +44,13 @@ input.addEventListener("input", () => {
   characterCount.textContent = `${input.value.length} / 5000`;
 });
 
-clearButton.addEventListener("click", () => {
+clearButton.addEventListener("click", async () => {
+  try {
+    await fetch("/api/session/clear", { method: "POST" });
+  } catch (error) {
+    console.error("Could not clear the server session", error);
+  }
+
   history.length = 0;
   messages.innerHTML = `
     <article class="intro">
@@ -56,6 +62,27 @@ clearButton.addEventListener("click", () => {
   characterCount.textContent = "0 / 5000";
   input.focus();
 });
+
+async function loadHistory() {
+  try {
+    const response = await fetch("/api/history");
+    if (!response.ok) return;
+
+    const data = await response.json();
+    for (const item of data.history) {
+      history.push(item);
+      renderTurn(item);
+    }
+
+    if (history.length > 0) {
+      messages.querySelector(".intro")?.remove();
+    }
+  } catch (error) {
+    console.error("Could not load session history", error);
+  }
+}
+
+loadHistory();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

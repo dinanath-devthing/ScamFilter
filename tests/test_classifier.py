@@ -26,6 +26,30 @@ def test_classify_parses_ai_response():
     }
 
 
+def test_history_is_sent_as_model_context():
+    class CapturingModel:
+        def __init__(self):
+            self.messages = None
+
+        def invoke(self, messages):
+            self.messages = messages
+            return FakeResponse()
+
+    classifier = ScamClassifier.__new__(ScamClassifier)
+    classifier.instructions = "Classify the message."
+    classifier.model = CapturingModel()
+
+    classifier.classify("Is this suspicious now?", history=[{
+        "message": "Send money",
+        "category": "scam",
+        "reason": "Requests payment",
+        "confidence": 96,
+    }])
+
+    assert len(classifier.model.messages) == 4
+    assert "Send money" in classifier.model.messages[1].content
+
+
 def test_empty_message_is_rejected():
     classifier = ScamClassifier.__new__(ScamClassifier)
 

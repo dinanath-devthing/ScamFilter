@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 
@@ -25,14 +25,24 @@ class ScamClassifier:
         instruction_path = Path(__file__).resolve().parent.parent / "instruction.md"
         self.instructions = instruction_path.read_text(encoding="utf-8")
 
-    def classify(self, message: str) -> dict:
+    def classify(self, message: str, history: list[dict] | None = None) -> dict:
         message = message.strip()
         if not message:
             raise ValueError("Please enter a message to check.")
 
-        prompt = f"{self.instructions}\n\nUser message:\n{message}"
+        messages = [HumanMessage(content=self.instructions)]
 
-        response = self.model.invoke([HumanMessage(content=prompt)])
+        for turn in history or []:
+            messages.append(HumanMessage(content=turn["message"]))
+            messages.append(AIMessage(content=json.dumps({
+                "category": turn["category"],
+                "reason": turn["reason"],
+                "confidence": turn["confidence"],
+            })))
+
+        messages.append(HumanMessage(content=f"New user message:\n{message}"))
+
+        response = self.model.invoke(messages)
         text = str(response.content)
 
         json_match = re.search(r"\{.*\}", text, re.DOTALL)
