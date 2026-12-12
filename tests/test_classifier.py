@@ -1,0 +1,45 @@
+from pathlib import Path
+
+from src.classifier import ScamClassifier
+
+
+class FakeResponse:
+    content = '{"category": "phishing", "reason": "It asks for a password.", "confidence": 92}'
+
+
+class FakeModel:
+    def invoke(self, messages):
+        return FakeResponse()
+
+
+def test_classify_parses_ai_response():
+    classifier = ScamClassifier.__new__(ScamClassifier)
+    classifier.model = FakeModel()
+    classifier.instructions = "Classify the message."
+
+    result = classifier.classify("Send your password immediately")
+
+    assert result == {
+        "category": "phishing",
+        "reason": "It asks for a password.",
+        "confidence": 92,
+    }
+
+
+def test_empty_message_is_rejected():
+    classifier = ScamClassifier.__new__(ScamClassifier)
+
+    try:
+        classifier.classify("   ")
+    except ValueError as error:
+        assert str(error) == "Please enter a message to check."
+    else:
+        raise AssertionError("Empty messages should raise ValueError")
+
+
+def test_instruction_file_contains_four_few_shot_examples():
+    instruction_path = Path(__file__).resolve().parent.parent / "instruction.md"
+    instructions = instruction_path.read_text(encoding="utf-8")
+
+    assert "## Few-shot examples" in instructions
+    assert instructions.count("Example ") == 4

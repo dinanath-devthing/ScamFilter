@@ -1,0 +1,1 @@
+"""Scam Filter application package."""
