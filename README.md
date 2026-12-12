@@ -30,13 +30,21 @@ GOOGLE_API_KEY=your_google_api_key_here
 
 You can copy `.env.example` as a starting point.
 
-4. Run the chatbot:
+4. Run the terminal chatbot:
 
 ```powershell
 python main.py
 ```
 
 Enter `quit` or `exit` to stop.
+
+## Run the web UI
+
+```powershell
+python -m uvicorn src.app:app --reload
+```
+
+Open `http://127.0.0.1:8000`. Earlier messages appear in the browser for the current page session, but are not saved by the server or stored in a database.
 
 ## Test
 

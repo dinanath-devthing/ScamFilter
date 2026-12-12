@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scam Message Filter</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="chat-shell">
+    <header class="chat-header">
+      <div>
+        <p class="eyebrow">Message security</p>
+        <h1>Scam Filter</h1>
+      </div>
+      <button id="clear-button" class="clear-button" type="button">Clear</button>
+    </header>
+
+    <section id="messages" class="messages" aria-live="polite">
+      <article class="intro">
+        <h2>Check a suspicious message</h2>
+        <p>Paste the text below to classify it as safe, spam, scam, or phishing.</p>
+      </article>
+    </section>
+
+    <form id="message-form" class="composer">
+      <label for="message-input">Message to check</label>
+      <textarea id="message-input" name="message" rows="3" maxlength="5000" placeholder="Paste a message here..." required></textarea>
+      <div class="composer-footer">
+        <span id="character-count">0 / 5000</span>
+        <button id="submit-button" type="submit">Check message</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
