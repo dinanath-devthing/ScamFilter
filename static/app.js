@@ -24,6 +24,7 @@ function renderTurn(item) {
       <div class="result-message error-message">${escapeText(item.error)}</div>
     `;
   } else {
+    const alreadyEvaluated = Boolean(item.human_label);
     turn.innerHTML = `
       <div class="user-message">${escapeText(item.message)}</div>
       <div class="result-message">
@@ -32,12 +33,89 @@ function renderTurn(item) {
           <span class="confidence">${item.confidence}% confidence</span>
         </div>
         <div>${escapeText(item.reason)}</div>
+        <div class="evaluator" data-turn-id="${escapeText(item.id || "")}">
+          <span class="evaluator-label">Human label</span>
+          <div class="evaluator-options">
+            ${["safe", "spam", "scam", "phishing"].map((label) => `
+              <button type="button" data-label="${label}" ${alreadyEvaluated ? "disabled" : ""}>${label}</button>
+            `).join("")}
+          </div>
+          <div class="feedback-row ${alreadyEvaluated && item.human_label !== item.category ? "visible" : ""}">
+            <input type="text" maxlength="1000" placeholder="Why did you choose this label?" value="${escapeText(item.feedback_reason || "")}" ${alreadyEvaluated ? "disabled" : ""}>
+            <button type="button" class="feedback-button" ${alreadyEvaluated ? "disabled" : ""}>Save feedback</button>
+          </div>
+        </div>
       </div>
     `;
   }
 
   messages.appendChild(turn);
+
+  if (!item.error) {
+    const evaluator = turn.querySelector(".evaluator");
+    const feedbackRow = evaluator?.querySelector(".feedback-row");
+    evaluator?.querySelectorAll("[data-label]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (button.disabled) return;
+        evaluator.querySelectorAll("[data-label]").forEach((option) => option.disabled = true);
+        feedbackRow.classList.toggle("visible", button.dataset.label !== item.category);
+        evaluator.dataset.selectedLabel = button.dataset.label;
+
+        if (button.dataset.label === item.category) {
+          submitEvaluation(item.id, button.dataset.label, "");
+        }
+      });
+    });
+
+    evaluator?.querySelector(".feedback-button")?.addEventListener("click", () => {
+      const reason = evaluator.querySelector("input").value.trim();
+      if (!evaluator.dataset.selectedLabel) return;
+      submitEvaluation(item.id, evaluator.dataset.selectedLabel, reason);
+    });
+  }
+
   messages.scrollTop = messages.scrollHeight;
+}
+
+async function submitEvaluation(turnId, humanLabel, reason) {
+  const response = await fetch("/api/evaluate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      turn_id: turnId,
+      human_label: humanLabel,
+      feedback_reason: reason,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.detail || "Could not save evaluation.");
+  }
+
+  await loadEvaluation();
+}
+
+async function loadEvaluation() {
+  const response = await fetch("/api/evaluation");
+  if (!response.ok) return;
+
+  const data = await response.json();
+  document.querySelector("#precision-value").textContent = `${data.precision}%`;
+  document.querySelector("#evaluated-value").textContent = data.evaluated;
+  document.querySelector("#matches-value").textContent = data.matches;
+  document.querySelector("#mismatches-value").textContent = data.mismatches;
+
+  const tableBody = document.querySelector("#evaluation-rows");
+  tableBody.innerHTML = data.rows.map((row) => `
+    <tr>
+      <td>${escapeText(row.message)}</td>
+      <td>${escapeText(row.category)}</td>
+      <td>${escapeText(row.human_label)}</td>
+      <td>${row.category === row.human_label ? "Match" : "Mismatch"}</td>
+      <td>${escapeText(row.feedback_reason || "-")}</td>
+    </tr>
+  `).join("");
 }
 
 input.addEventListener("input", () => {
@@ -52,6 +130,7 @@ clearButton.addEventListener("click", async () => {
   }
 
   history.length = 0;
+  loadEvaluation();
   messages.innerHTML = `
     <article class="intro">
       <h2>Check a suspicious message</h2>
@@ -83,6 +162,7 @@ async function loadHistory() {
 }
 
 loadHistory();
+loadEvaluation();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -109,6 +189,7 @@ form.addEventListener("submit", async (event) => {
     }
 
     const item = {
+      id: data.id,
       message,
       category: data.category,
       reason: data.reason,

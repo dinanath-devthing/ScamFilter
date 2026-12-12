@@ -50,6 +50,33 @@ def test_history_is_sent_as_model_context():
     assert "Send money" in classifier.model.messages[1].content
 
 
+def test_human_feedback_is_added_to_model_context():
+    class CapturingModel:
+        def __init__(self):
+            self.messages = None
+
+        def invoke(self, messages):
+            self.messages = messages
+            return FakeResponse()
+
+    classifier = ScamClassifier.__new__(ScamClassifier)
+    classifier.instructions = "Classify the message."
+    classifier.model = CapturingModel()
+
+    classifier.classify("Classify this follow-up", history=[{
+        "message": "A harmless payment reminder",
+        "category": "scam",
+        "reason": "It mentions payment",
+        "confidence": 80,
+        "human_label": "safe",
+        "feedback_reason": "Payment was for a family lunch",
+    }])
+
+    feedback = classifier.model.messages[3].content
+    assert "Human evaluator correction" in feedback
+    assert "family lunch" in feedback
+
+
 def test_empty_message_is_rejected():
     classifier = ScamClassifier.__new__(ScamClassifier)
 

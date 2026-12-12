@@ -16,6 +16,22 @@
       <button id="clear-button" class="clear-button" type="button">Clear</button>
     </header>
 
+    <section id="evaluation-panel" class="evaluation-panel" aria-label="AI evaluation">
+      <div class="metric"><strong id="precision-value">0%</strong><span>Precision</span></div>
+      <div class="metric"><strong id="evaluated-value">0</strong><span>Evaluated</span></div>
+      <div class="metric"><strong id="matches-value">0</strong><span>Matches</span></div>
+      <div class="metric"><strong id="mismatches-value">0</strong><span>Mismatches</span></div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Message</th><th>AI</th><th>Human</th><th>Result</th><th>Feedback</th></tr>
+        </thead>
+        <tbody id="evaluation-rows"></tbody>
+      </table>
+    </div>
+
     <section id="messages" class="messages" aria-live="polite">
       <article class="intro">
         <h2>Check a suspicious message</h2>

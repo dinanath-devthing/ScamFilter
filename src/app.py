@@ -27,6 +27,12 @@ class MessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
 
 
+class EvaluationRequest(BaseModel):
+    turn_id: str = Field(min_length=1)
+    human_label: str = Field(pattern="^(safe|spam|scam|phishing)$")
+    feedback_reason: str = Field(default="", max_length=1000)
+
+
 @app.get("/", response_class=HTMLResponse)
 def home():
     return (BASE_DIR / "static" / "index.html").read_text(encoding="utf-8")
@@ -63,10 +69,35 @@ def check_message(request: MessageRequest, response: Response, session_id: str |
     try:
         history = session_store.get_history(session_id)
         result = classifier.classify(request.message, history=history)
-        session_store.add_turn(session_id, request.message, result)
-        return result
+        turn = session_store.add_turn(session_id, request.message, result)
+        return turn
     except (RuntimeError, ValueError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@app.post("/api/evaluate")
+def evaluate_turn(request: EvaluationRequest, response: Response, session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE)):
+    session_id = get_session_id(response, session_id)
+
+    try:
+        evaluated = session_store.evaluate_turn(
+            session_id,
+            request.turn_id,
+            request.human_label,
+            request.feedback_reason,
+        )
+        return {
+            "evaluated": evaluated,
+            "metrics": session_store.get_evaluation(session_id),
+        }
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@app.get("/api/evaluation")
+def get_evaluation(response: Response, session_id: str | None = Cookie(default=None, alias=SESSION_COOKIE)):
+    session_id = get_session_id(response, session_id)
+    return session_store.get_evaluation(session_id)
 
 
 @app.post("/api/session/clear")

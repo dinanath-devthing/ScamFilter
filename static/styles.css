@@ -32,7 +32,7 @@ body {
   min-height: 100vh;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
 }
 
 .chat-header {
@@ -215,6 +215,61 @@ h1 {
   cursor: wait;
   opacity: 0.65;
 }
+
+.evaluation-panel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+
+.metric {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px solid var(--line);
+  padding: 8px 12px;
+}
+
+.metric:last-child { border-right: 0; }
+.metric strong { font-size: 20px; }
+.metric span { color: var(--muted); font: 11px "Courier New", monospace; }
+
+.table-wrap {
+  max-height: 155px;
+  overflow: auto;
+  border-bottom: 1px solid var(--line);
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--paper); font-family: "Courier New", monospace; }
+td { max-width: 220px; overflow-wrap: anywhere; }
+
+.evaluator {
+  max-width: 82%;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfcf9;
+}
+
+.evaluator-label { display: block; margin-bottom: 8px; font-family: "Courier New", monospace; font-size: 12px; }
+.evaluator-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.evaluator-options button, .feedback-button {
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Courier New", monospace;
+}
+
+.feedback-row { display: none; margin-top: 8px; }
+.feedback-row.visible { display: flex; gap: 6px; }
+.feedback-row input { min-width: 0; flex: 1; padding: 8px; border: 1px solid var(--line); }
 
 @media (max-width: 600px) {
   .chat-shell {

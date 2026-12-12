@@ -40,6 +40,15 @@ class ScamClassifier:
                 "confidence": turn["confidence"],
             })))
 
+            if turn.get("human_label"):
+                feedback = (
+                    f"Human evaluator correction: the message belongs to "
+                    f"{turn['human_label']}, not {turn['category']}"
+                )
+                if turn.get("feedback_reason"):
+                    feedback += f". Reason: {turn['feedback_reason']}"
+                messages.append(HumanMessage(content=feedback))
+
         messages.append(HumanMessage(content=f"New user message:\n{message}"))
 
         response = self.model.invoke(messages)
